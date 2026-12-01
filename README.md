@@ -2,7 +2,7 @@
 
 A lightweight Windows 11 system-tray application for monitoring a Proxmox VE node.
 
-> **Status: early development (v0.1.0)**. An experimental Windows executable is generated automatically by GitHub Actions. It is not yet a full installer and has not been tested against a live Proxmox host.
+> **Status: early development (v0.2.0)**. An experimental Windows executable is generated automatically by GitHub Actions. It is not yet a full installer and has not been tested against a live Proxmox host.
 
 ## Download the Windows EXE
 
@@ -24,6 +24,7 @@ The EXE is portable: **Python is not required on the computer running it**. It i
 - Background refresh every 10 seconds (without freezing the UI)
 - HTTPS API token authentication (no password login)
 - Optional TLS certificate validation toggle for lab setups
+- Optional secure API-token storage in Windows Credential Manager and automatic reconnect on startup
 
 CPU temperature is **not included** in v0.1.0 because the standard Proxmox API does not expose it directly.
 
@@ -48,7 +49,7 @@ Click the tray icon to show/hide the monitor.
 4. Enter the token ID in the format `user@realm!tokenname` and the API token secret.
 5. Keep HTTPS certificate verification enabled if the server has a certificate trusted by Windows. Self-signed lab certificates may require installing the relevant CA certificate or temporarily disabling verification. Never disable verification for untrusted networks.
 
-The app saves URL, token ID, and the TLS validation preference using local QSettings. **It never saves the API token secret**; you will be asked to enter it on startup. Credentials are not sent to any third-party service.
+The app saves URL, token ID, and the TLS validation preference using local QSettings. When **Remember token securely on this PC** is enabled, the API token secret is stored in Windows Credential Manager using Python keyring. It is not stored in QSettings or the repository. Disabling the option removes that server/token credential from the vault. If remember is disabled, you will be asked for the secret after restarting the app. Credentials are not sent to any third-party service.
 
 ## Roadmap
 
@@ -56,7 +57,7 @@ The app saves URL, token ID, and the TLS validation preference using local QSett
 - [x] Read-only API connection
 - [x] CPU/RAM/root disk and VM/LXC summaries
 - [x] GitHub Actions portable Windows EXE build
-- [ ] Secure OS credential storage and reconnection on restart
+- [x] Secure OS credential storage and reconnection on restart
 - [ ] Per-VM status view
 - [ ] Optional CPU temperature sensor integration
 - [ ] Signed installer
