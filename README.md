@@ -2,7 +2,18 @@
 
 A lightweight Windows 11 system-tray application for monitoring a Proxmox VE node.
 
-> **Status: early development (v0.1.0)**. UI and read-only API integration are implemented; a packaged Windows installer is not available yet.
+> **Status: early development (v0.1.0)**. An experimental Windows executable is generated automatically by GitHub Actions. It is not yet a full installer and has not been tested against a live Proxmox host.
+
+## Download the Windows EXE
+
+1. Open **[Actions → Build Windows EXE](https://github.com/rannoq/proxmox-desktop-monitor/actions/workflows/build-windows.yml)**.
+2. Select the most recent **successful** workflow run.
+3. Scroll to **Artifacts** and download **ProxmoxDesktopMonitor-Windows**.
+4. Extract the ZIP and run `ProxmoxDesktopMonitor.exe`.
+
+GitHub may ask you to sign in to download artifacts. Artifacts expire after 30 days; new commits produce new builds.
+
+The EXE is portable: **Python is not required on the computer running it**. It is unsigned, so Windows SmartScreen may show a warning. Only run builds you trust. No installer is included yet.
 
 ## Features
 
@@ -16,7 +27,7 @@ A lightweight Windows 11 system-tray application for monitoring a Proxmox VE nod
 
 CPU temperature is **not included** in v0.1.0 because the standard Proxmox API does not expose it directly.
 
-## Getting started
+## Run from source
 
 Requires Windows 11 and Python 3.11+.
 
@@ -44,12 +55,13 @@ The app saves URL, token ID, and the TLS validation preference using local QSett
 - [x] Tray icon and dark compact popup
 - [x] Read-only API connection
 - [x] CPU/RAM/root disk and VM/LXC summaries
+- [x] GitHub Actions portable Windows EXE build
 - [ ] Secure OS credential storage and reconnection on restart
 - [ ] Per-VM status view
 - [ ] Optional CPU temperature sensor integration
-- [ ] GitHub Actions Windows executable build and installer
+- [ ] Signed installer
 - [ ] Multiple nodes and persistent widgets
 
 ## License
 
-MIT (see `LICENSE`).
+MIT license planned; dedicated LICENSE file pending.
