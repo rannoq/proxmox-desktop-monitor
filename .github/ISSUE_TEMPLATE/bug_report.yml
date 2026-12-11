@@ -1,0 +1,39 @@
+name: Bug report
+description: Report a reproducible problem with the desktop monitor
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Never include API tokens, passwords, private IPs or identifying screenshots. For security issues follow SECURITY.md."
+  - type: input
+    id: version
+    attributes:
+      label: Application version or commit
+      placeholder: "v0.3.0 or commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Windows and Proxmox versions
+      placeholder: "Windows 11, Proxmox VE version, local or VPN connection"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs or screenshots
+      description: Remove secrets and private server details.
