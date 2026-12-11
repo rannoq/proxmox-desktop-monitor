@@ -8,7 +8,7 @@
 - Automated Windows unit tests and packaged EXE smoke tests.
 - Repository branding, documentation, issue templates and release preparation.
 
-Initial Windows CI passed; the generated screenshot has a missing-font issue. Real Windows restart/login, live Proxmox, Tailscale recovery and visual acceptance remain pending. See [PR #1](https://github.com/rannoq/proxmox-desktop-monitor/pull/1) and [release checklist](docs/RELEASING.md).
+The update is merged into main. [Windows CI](https://github.com/rannoq/proxmox-desktop-monitor/actions/runs/48895664631) passed source tests, EXE packaging and the packaged HUD smoke test. The earlier missing-font issue was corrected; the fixture screenshot is readable. Real Windows restart/login, live Proxmox, Tailscale recovery and native desktop visual acceptance remain pending. See [PR #1](https://github.com/rannoq/proxmox-desktop-monitor/pull/1) and [release checklist](docs/RELEASING.md).
 
 ## v0.2.0
 

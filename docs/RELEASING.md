@@ -2,7 +2,7 @@
 
 ## Release acceptance
 
-- Merge the reviewed v0.3.0 PR only after tests pass.
+- [x] v0.3.0 code merged; main Windows CI passed.
 - Inspect actual screenshots: no missing glyphs, clipping or visual regressions.
 - Test Windows reboot/login, startup disable, single instance, sleep/resume, DPI and multi-monitor placement.
 - Test live read-only API connectivity and Tailscale recovery. Use no production secrets in CI.
@@ -15,7 +15,11 @@ After acceptance and merge, open **Actions → Publish Windows release → Run w
 
 ## GitHub Pages
 
-In repository **Settings → Pages**, select **Deploy from a branch**, branch **main**, folder **/docs**, and save. Expected URL: https://rannoq.github.io/proxmox-desktop-monitor/ . The static site does not require JavaScript or a build step.
+In repository **Settings → Pages**, select **Deploy from a branch**, branch **main**, folder **/docs**, and save. Pages deployment succeeded. Published URL: https://rannoq.github.io/proxmox-desktop-monitor/ . The static site does not require JavaScript or a build step.
+
+## Preview screenshots
+
+The Publish HUD preview workflow archives the reviewed fixture screenshot from a successful main Windows CI run. For future updates, inspect the HUD artifact before dispatching the workflow with its run ID. It commits only the screenshot to the repository; no application or server configuration is changed.
 
 ## Repository About
 

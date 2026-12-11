@@ -1,0 +1,57 @@
+name: Publish HUD preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-hud-preview.yml']
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Successful main Windows CI run with manually reviewed screenshot"
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: hud-preview-publication
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ inputs.run_id || '48895664631' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Validate reviewed CI run
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > /tmp/preview-run.json
+          jq -e '.name == "Build Windows EXE" and .head_branch == "main" and .conclusion == "success" and .event == "push"' /tmp/preview-run.json
+      - name: Download verified fixture screenshot
+        run: |
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name ProxmoxDesktopMonitor-HUD-Preview --dir /tmp/hud-preview
+          grep -q '^PASS:' /tmp/hud-preview/smoke-result.txt
+          python - <<'PY'
+          from pathlib import Path
+          import struct
+          p = Path('/tmp/hud-preview/hud-online-fixture.png')
+          raw = p.read_bytes()
+          assert raw[:8] == b'\x89PNG\r\n\x1a\n' and raw[12:16] == b'IHDR'
+          w, h = struct.unpack('>II', raw[16:24])
+          assert 200 <= w <= 2000 and 200 <= h <= 2000
+          assert len(raw) < 2_000_000
+          Path('docs/assets/hud-online.png').write_bytes(raw)
+          PY
+      - name: Archive preview in repository
+        run: |
+          git add docs/assets/hud-online.png
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Archive reviewed HUD fixture screenshot from CI"
+          git push origin HEAD:main
