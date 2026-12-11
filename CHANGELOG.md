@@ -1,23 +1,20 @@
 # Changelog
 
-## v0.3.0 — development preview
+## Unreleased — v0.3.0 development
 
-- Per-user Windows Run registration, enabled on first launch, silent tray startup, single-instance lock.
-- Retained QSettings and OS credential vault integration; added trusted PEM CA support.
-- Reference-inspired Fluent HUD with two-column cards, CPU sparkline, RAM/storage meters, temperature N/A, expandable VM/LXC groups, status, pin, settings and refresh.
-- Background retries and stale-result rejection; last successful timestamp stays visible offline.
-- Windows CI unit tests and packaged EXE smoke check with fixture screenshots.
+- New compact two-column Fluent-inspired HUD, real CPU samples, RAM and storage meters, and expandable VM/LXC lists.
+- Per-user Windows startup registration, silent tray launch, single-instance protection, and background connection retries.
+- Retained secure credential storage; optional PEM CA verification.
+- Automated Windows unit tests and packaged EXE smoke tests.
+- Repository branding, documentation, issue templates and release preparation.
 
-### Release acceptance checklist
-
-- [ ] Inspect fixture screenshots against the requested visual reference.
-- [ ] Verify actual Windows 11 login after reboot, tray-only startup, disabling startup, and duplicate launches.
-- [ ] Verify secure credential persistence, sleep/resume and network/Tailscale recovery on a real Windows machine with an authorized read-only Proxmox account.
-- [ ] Compare live desktop HUD against the reference at 100%, 125%, 150% scaling and on multiple monitors; check DWM acrylic and tray positioning.
-- [ ] Confirm unsigned portable EXE starts outside CI without errors.
-
-CI smoke screenshots are not native desktop captures. No real CPU temperature is reported by the standard API.
+Initial Windows CI passed; the generated screenshot has a missing-font issue. Real Windows restart/login, live Proxmox, Tailscale recovery and visual acceptance remain pending. See [PR #1](https://github.com/rannoq/proxmox-desktop-monitor/pull/1) and [release checklist](docs/RELEASING.md).
 
 ## v0.2.0
 
-- Secure token storage in Windows Credential Manager and connection restoration.
+- Secure API token storage with Windows Credential Manager.
+- Restore saved connection settings after relaunch.
+
+## v0.1.0
+
+- Initial tray monitor, node metrics, guest counts and portable Windows build.

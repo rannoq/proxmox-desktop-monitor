@@ -1,82 +1,85 @@
+<div align="center">
+
+<img src="docs/assets/logo.svg" alt="Proxmox Desktop Monitor logo" width="84" height="84">
+
 # Proxmox Desktop Monitor
 
-A lightweight Windows 11 system-tray application for monitoring a Proxmox VE node.
+**Your homelab at a glance.**
 
-> **Status: v0.3.0 development preview.** Windows login/restart, native backdrop and live Proxmox validation remain required before release. GitHub Actions builds an unsigned portable executable and runs automated tests using fixture data.
+A lightweight Windows 11 system-tray monitor for Proxmox VE.
 
-## Download the Windows EXE
+[![Windows build](https://github.com/rannoq/proxmox-desktop-monitor/actions/workflows/build-windows.yml/badge.svg?branch=main)](https://github.com/rannoq/proxmox-desktop-monitor/actions/workflows/build-windows.yml)
+![Windows 11](https://img.shields.io/badge/Windows-11-0078D4)
+[![License: MIT](https://img.shields.io/badge/License-MIT-orange.svg)](LICENSE)
+[![Releases](https://img.shields.io/github/v/release/rannoq/proxmox-desktop-monitor?include_prereleases&label=release)](https://github.com/rannoq/proxmox-desktop-monitor/releases)
 
-1. Open **[Actions → Build Windows EXE](https://github.com/rannoq/proxmox-desktop-monitor/actions/workflows/build-windows.yml)**.
-2. Select the most recent **successful** workflow run.
-3. Scroll to **Artifacts** and download **ProxmoxDesktopMonitor-Windows**.
-4. Extract the ZIP and run `ProxmoxDesktopMonitor.exe`.
+[Downloads](#download) · [Features](#features) · [Setup](#setup) · [Roadmap](ROADMAP.md) · [Report a bug](https://github.com/rannoq/proxmox-desktop-monitor/issues/new/choose)
 
-GitHub may ask you to sign in to download artifacts. Artifacts expire after 30 days; new commits produce new builds.
+</div>
 
-The EXE is portable: **Python is not required on the computer running it**. It is unsigned, so Windows SmartScreen may show a warning. Only run builds you trust. No installer is included yet.
+## Project status
+
+**Early development.** The original v0.2.0 portable application provides basic read-only monitoring. The v0.3.0 HUD and Windows startup update is tracked in [PR #1](https://github.com/rannoq/proxmox-desktop-monitor/pull/1). Automated Windows tests and packaging passed for the initial preview, but real Windows login/restart and visual acceptance remain required before a stable release. See the [changelog](CHANGELOG.md).
+
+## Download
+
+| Channel | Location |
+| --- | --- |
+| Published releases | [GitHub Releases](https://github.com/rannoq/proxmox-desktop-monitor/releases) — no stable release published yet |
+| Development builds | [Build Windows EXE](https://github.com/rannoq/proxmox-desktop-monitor/actions/workflows/build-windows.yml) |
+| v0.3.0 initial test build | [Windows CI run](https://github.com/rannoq/proxmox-desktop-monitor/actions/runs/48893639019) |
+
+For a development build, choose a successful run and download the **ProxmoxDesktopMonitor-Windows** artifact. Extract the ZIP to a permanent folder and run the EXE. GitHub may require sign-in; artifacts expire after 30 days. The portable EXE needs no installed Python, but is unsigned and may trigger SmartScreen. Only run builds you trust.
 
 ## Features
 
-- Windows notification-area icon and reference-inspired two-column Fluent HUD
-- Start with Windows (enabled by default), silent tray launch, single-instance protection
-- CPU sparkline, RAM/storage meters, expandable VM and LXC lists, pin and close controls
-- Background retry after connection failures, including delayed VPN availability
-- Proxmox host online/offline state and uptime
-- CPU, memory, and root filesystem usage
-- Running/total QEMU virtual machines and LXC containers
-- Background refresh every 10 seconds (without freezing the UI)
-- HTTPS API token authentication (no password login)
-- Optional TLS certificate validation toggle for lab setups
-- Optional secure API-token storage in Windows Credential Manager and automatic reconnect on startup
+| Available in v0.2.0 | v0.3.0 development update |
+| --- | --- |
+| Tray icon and dark popup | Two-column Fluent-inspired HUD |
+| Node status, uptime, CPU, RAM and root filesystem | CPU sparkline, cyan RAM and purple storage meters |
+| Running/total VM and LXC counts | Expandable guest lists |
+| Background polling every 10 seconds | Windows startup and single-instance protection |
+| Secure Windows Credential Manager storage | Tray-only startup, network recovery and custom CA support |
 
-CPU temperature displays **N/A** because the standard Proxmox API does not expose a supported CPU sensor value. Storage represents the node root filesystem, not the VM thin pool. CPU history consists of actual successful polls since the application started. Offline values retain their last successful update timestamp.
+The standard Proxmox API does not expose a supported CPU temperature reading; the new HUD displays N/A rather than inventing a value. Storage currently represents the node root filesystem, not the VM storage pool.
 
-## Start with Windows
+### HUD preview
 
-Extract the executable to a permanent folder before running it (not a temporary ZIP folder). The first launch registers a quoted per-user Run entry; the next Windows login starts the tray icon without a popup. Disable this in Settings or Windows Startup Apps. If you move the executable, open it once from the new location to repair registration. No administrator access is required. Automatic reconnection requires the secure Remember token option; a token not saved to the vault must be entered again after restart.
+The new interface uses the application's own vector icons and a compact card layout. Actual application screenshots are generated by the v0.3.0 CI smoke test using synthetic test data, not a live server. The first run exposed a font-rendering problem; screenshots will be published after visual verification. See [PR #1](https://github.com/rannoq/proxmox-desktop-monitor/pull/1) for progress.
+
+## Setup
+
+1. In Proxmox VE, create a dedicated API user and token in **Datacenter → Permissions**.
+2. Grant only the read-only permissions needed for node status and VM/LXC listing. Do not grant Administrator privileges.
+3. Open the monitor's settings and enter an HTTPS server URL (for example, https://proxmox.example.invalid:8006), the token ID in the form user@realm!tokenname and the secret.
+4. Enable **Remember token securely on this PC** to persist the secret in Windows Credential Manager.
+5. Keep HTTPS verification enabled. For self-signed lab certificates, trust the appropriate CA; the v0.3.0 update adds an optional PEM CA path. Never disable verification on an untrusted network.
+
+No inbound port forwarding or server modification is required. An existing VPN such as Tailscale can provide remote network connectivity.
+
+### Windows startup (v0.3.0)
+
+Keep the portable EXE in a permanent folder. **Start with Windows** is enabled by default on first launch and starts the app in the tray after login. If the file moves, launch it once from its new location. Disable automatic startup in the app settings. Remembering the token is required for unattended reconnection.
 
 ## Run from source
 
-Requires Windows 11 and Python 3.11+.
+Requires Python 3.11+ and Windows 11.
 
-```powershell
+~~~powershell
 py -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python main.py
-```
+~~~
 
-Click the tray icon to show/hide the monitor.
+For v0.3.0, run the automated tests with:
 
-## Proxmox setup
+~~~powershell
+python -m unittest discover -s tests -v
+~~~
 
-1. In the Proxmox web UI, create a dedicated user and an API token in **Datacenter → Permissions**.
-2. Assign only the required *read-only* permissions to access node status and list VMs/containers. Permissions vary by Proxmox version; avoid Administrator privileges and limit their scope to the necessary node and guests.
-3. Set the server URL to `https://YOUR-SERVER-IP:8006`.
-4. Enter the token ID in the format `user@realm!tokenname` and the API token secret.
-5. Keep HTTPS certificate verification enabled if the server has a certificate trusted by Windows. Self-signed lab certificates may require installing the relevant CA certificate or providing a trusted PEM CA certificate path in Settings. Certificate verification is enabled by default; disabling it is an explicit unsafe lab-only override. Never disable verification for untrusted networks.
+## Project information
 
-The app saves URL, token ID, and the TLS validation preference using local QSettings. When **Remember token securely on this PC** is enabled, the API token secret is stored in Windows Credential Manager using Python keyring. It is not stored in QSettings or the repository. Disabling the option removes that server/token credential from the vault. If remember is disabled, you will be asked for the secret after restarting the app. Credentials are not sent to any third-party service.
+[Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT License](LICENSE) · [Release guide](docs/RELEASING.md)
 
-## Roadmap
-
-- [x] Tray icon and dark compact popup
-- [x] Read-only API connection
-- [x] CPU/RAM/root disk and VM/LXC summaries
-- [x] GitHub Actions portable Windows EXE build
-- [x] Secure OS credential storage and reconnection on restart
-- [x] Per-VM and LXC status view
-- [x] Per-user Windows startup registration
-- [ ] Verify login/restart and sleep/resume on physical Windows 11
-- [ ] Verify visual match, DPI scaling, tray positioning and acrylic on real Windows 11
-- [ ] Optional CPU temperature sensor integration
-- [ ] Signed installer
-- [ ] Multiple nodes and persistent widgets
-
-## Verification
-
-The Windows CI workflow runs unit tests and a packaged EXE smoke check using synthetic metrics. It uploads HUD screenshots (online/offline fixtures) separately from the executable. These are rendered by the actual application but are not evidence of live monitoring or native acrylic. See [CHANGELOG.md](CHANGELOG.md) for the manual release checklist.
-
-## License
-
-MIT license planned; dedicated LICENSE file pending.
+Independent community project; not affiliated with or endorsed by Proxmox Server Solutions GmbH. Proxmox is a trademark of its respective owner.

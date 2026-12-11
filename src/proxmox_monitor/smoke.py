@@ -16,6 +16,10 @@ def run_smoke(app, output: Path):
     from .app import MonitorWindow
     output.mkdir(parents=True, exist_ok=True)
     try:
+        from PySide6.QtGui import QFont, QRawFont
+        font = QRawFont.fromFont(QFont('Segoe UI', 10))
+        if not font.isValid() or not all(font.supportsCharacter(ord(c)) for c in 'Proxmox Monitor 0123456789'):
+            raise RuntimeError('HUD font cannot render required characters')
         window = MonitorWindow()
         window.pinned = True
         window.timer.stop()

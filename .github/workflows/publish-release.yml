@@ -1,0 +1,96 @@
+name: Publish Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Exact application version, e.g. v0.3.0"
+        required: true
+        type: string
+      acceptance:
+        description: "Type WINDOWS VALIDATED after completing docs/RELEASING.md"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-draft
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Validate release input
+        shell: pwsh
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+          ACCEPTANCE: ${{ inputs.acceptance }}
+        run: |
+          if ($env:ACCEPTANCE -cne 'WINDOWS VALIDATED') { throw 'Complete the manual acceptance checklist first.' }
+          if ($env:REQUESTED_VERSION -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Invalid version.' }
+          $version = python -c "from src.proxmox_monitor import __version__; print('v' + __version__)"
+          if ($LASTEXITCODE -ne 0 -or $version -cne $env:REQUESTED_VERSION) { throw 'Version does not match the application.' }
+          if (-not (Test-Path tests/test_monitor.py)) { throw 'Required v0.3.0 tests are missing.' }
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pyinstaller
+      - name: Test source
+        run: |
+          python -m compileall -q main.py src tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -v
+      - name: Build portable EXE
+        run: >
+          python -m PyInstaller --noconfirm --clean --onefile --windowed
+          --name ProxmoxDesktopMonitor --paths . --collect-submodules keyring.backends main.py
+      - name: Test packaged EXE and prepare checksums
+        shell: pwsh
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          $output = Join-Path $PWD 'release'
+          New-Item -ItemType Directory -Force $output | Out-Null
+          $process = Start-Process -FilePath '.\dist\ProxmoxDesktopMonitor.exe' -ArgumentList ('--self-test "' + $output + '"') -PassThru
+          if (-not $process.WaitForExit(90000)) {
+            Stop-Process -Id $process.Id -Force
+            throw 'Packaged smoke test timed out'
+          }
+          if ($process.ExitCode -ne 0) { throw 'Packaged smoke test failed' }
+          $name = "ProxmoxDesktopMonitor-$env:REQUESTED_VERSION.exe"
+          Copy-Item '.\dist\ProxmoxDesktopMonitor.exe' (Join-Path $output $name)
+          $hash = (Get-FileHash (Join-Path $output $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $name" | Set-Content -Encoding ascii (Join-Path $output 'SHA256SUMS.txt')
+          Copy-Item LICENSE (Join-Path $output 'LICENSE.txt')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: release/
+          if-no-files-found: error
+
+  draft:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: release
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --draft --title "Proxmox Desktop Monitor $VERSION" --generate-notes \
+            release/*
