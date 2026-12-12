@@ -1,0 +1,73 @@
+name: Publish v0.3.0 preview
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-v030-preview.yml']
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: publish-v030-preview
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: '48895664631'
+      TESTED_SHA: 'd058bf1fadca6bbd18d29c4a7a9c65ae36de4eee'
+    steps:
+      - name: Verify the owner-tested build
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > /tmp/run.json
+          jq -e --arg sha "$TESTED_SHA" '.name == "Build Windows EXE" and .head_branch == "main" and .head_sha == $sha and .conclusion == "success"' /tmp/run.json
+      - name: Download the exact tested executable
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name ProxmoxDesktopMonitor-Windows --dir /tmp/release
+          cd /tmp/release
+          test -s ProxmoxDesktopMonitor.exe
+          mv ProxmoxDesktopMonitor.exe ProxmoxDesktopMonitor-v0.3.0.exe
+          sha256sum ProxmoxDesktopMonitor-v0.3.0.exe > SHA256SUMS.txt
+      - name: Publish pre-release
+        run: |
+          set -euo pipefail
+          if gh release view v0.3.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; leaving unchanged."
+            exit 0
+          fi
+          cat > /tmp/notes.md <<'NOTES'
+          # Proxmox Desktop Monitor v0.3.0 — Preview
+          
+          First public pre-release of the Windows 11 tray monitor.
+          
+          ## What's new
+          - Redesigned two-column HUD with CPU history, RAM and storage meters.
+          - Expandable virtual machine and LXC lists.
+          - Start with Windows, silent tray launch, saved credentials and background reconnect.
+          - Read-only HTTPS API monitoring with optional trusted CA support.
+          
+          ## Validation
+          Windows CI source tests, executable build and packaged HUD smoke test passed. The repository owner confirmed live monitoring over Tailscale and automatic startup after a Windows restart on a real Windows computer.
+          
+          ## Known limitations
+          - The executable is unsigned and may trigger Windows SmartScreen.
+          - CPU temperature is N/A because the standard Proxmox API does not expose it.
+          - Storage is the node root filesystem, not the VM storage pool.
+          - Sleep/resume, extended VPN recovery, multi-monitor/DPI and duplicate-launch behavior still need additional manual validation.
+          
+          ## Download
+          Download the EXE to a permanent folder. Verify the SHA-256 using the accompanying checksum file. Use a dedicated read-only API token. No Python installation is required.
+          
+          Tested source commit: d058bf1fadca6bbd18d29c4a7a9c65ae36de4eee
+          [Successful Windows CI](https://github.com/rannoq/proxmox-desktop-monitor/actions/runs/48895664631)
+          NOTES
+          gh release create v0.3.0 --repo "$GITHUB_REPOSITORY" --target "$TESTED_SHA" --prerelease --latest=false --title "Proxmox Desktop Monitor v0.3.0 Preview" --notes-file /tmp/notes.md /tmp/release/ProxmoxDesktopMonitor-v0.3.0.exe /tmp/release/SHA256SUMS.txt
+          gh release view v0.3.0 --repo "$GITHUB_REPOSITORY" --json url,isPrerelease,isDraft,assets
